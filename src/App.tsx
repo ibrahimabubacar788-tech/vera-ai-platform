@@ -1,0 +1,106 @@
+import { useState } from "react";
+import { AudioLines, Mic, MicOff, Send, Sparkles, Volume2, VolumeX, CircleHelp, Settings2, PanelLeftClose, Plus, Radio, ShieldCheck, ChevronDown } from "lucide-react";
+
+type Message = { role: "vera" | "you"; text: string };
+
+const starterMessages: Message[] = [
+  { role: "vera", text: "Hi, I'm VERA. It's lovely to meet you. What would you like to talk about?" }
+];
+
+export default function App() {
+  const [messages, setMessages] = useState<Message[]>(starterMessages);
+  const [draft, setDraft] = useState("");
+  const [listening, setListening] = useState(false);
+  const [muted, setMuted] = useState(false);
+
+  function sendMessage() {
+    const text = draft.trim();
+    if (!text) return;
+    setMessages(current => [...current, { role: "you", text }]);
+    setDraft("");
+    // The live AI response service will be connected in the next milestone.
+    window.setTimeout(() => {
+      setMessages(current => [...current, {
+        role: "vera",
+        text: "I hear you. My live conversation engine is still being connected, but this is where our real-time conversation will happen."
+      }]);
+    }, 500);
+  }
+
+  return (
+    <main className="app-shell">
+      <aside className="sidebar">
+        <div className="brand">
+          <div className="brand-mark"><span>V</span></div>
+          <div><strong>VERA<span> AI</span></strong><small>THE HUMAN SIDE OF AI</small></div>
+        </div>
+        <button className="new-chat" onClick={() => setMessages(starterMessages)}><Plus size={17}/> New conversation</button>
+        <div className="side-label">YOUR SPACE</div>
+        <button className="side-link active"><AudioLines size={17}/> Live conversation</button>
+        <button className="side-link" disabled><Sparkles size={17}/> Discover <span className="soon">SOON</span></button>
+        <div className="sidebar-bottom">
+          <div className="privacy-note"><ShieldCheck size={17}/><span><b>Your space, your control</b><small>Privacy controls are coming soon.</small></span></div>
+          <button className="profile"><div className="profile-avatar">V</div><span><b>VERA Studio</b><small>Personal workspace</small></span><ChevronDown size={15}/></button>
+        </div>
+      </aside>
+
+      <section className="main-area">
+        <header className="topbar">
+          <div className="mobile-brand"><div className="brand-mark"><span>V</span></div><b>VERA AI</b></div>
+          <div className="breadcrumb"><span>Workspace</span><span className="slash">/</span><b>Live conversation</b></div>
+          <div className="top-actions"><span className="connection"><i/> STUDIO PREVIEW</span><button className="icon-button" aria-label="Help"><CircleHelp size={18}/></button><button className="icon-button" aria-label="Settings"><Settings2 size={18}/></button></div>
+        </header>
+
+        <div className="workspace">
+          <section className="stage-column">
+            <div className="stage-heading"><div><div className="eyebrow"><span className="eyebrow-dot"/> YOUR AI COMPANION</div><h1>A more human <em>conversation.</em></h1><p>A space to think out loud, explore ideas and feel heard.</p></div><button className="stage-menu" aria-label="Collapse sidebar"><PanelLeftClose size={18}/></button></div>
+            <div className="avatar-stage">
+              <div className="stage-glow"/>
+              <div className="orb orb-one"/><div className="orb orb-two"/>
+              <div className="avatar-placeholder">
+                <div className="avatar-halo"/>
+                <div className="avatar-head">
+                  <div className="hair hair-back"/>
+                  <div className="neck"/>
+                  <div className="shoulders"/>
+                  <div className="face">
+                    <div className="hair hair-top"/>
+                    <div className="part"/>
+                    <div className="brow brow-left"/><div className="brow brow-right"/>
+                    <div className="eye eye-left"><i/></div><div className="eye eye-right"><i/></div>
+                    <div className="nose"/>
+                    <div className="smile"/>
+                    <div className="earring left"/><div className="earring right"/>
+                  </div>
+                  <div className="necklace"><i/></div>
+                  <div className="top"/>
+                </div>
+              </div>
+              <div className="avatar-caption"><span className="live-dot"/><span>VERA</span><small>AI COMPANION</small></div>
+              <div className="stage-footer"><span><i/> Visual identity preview</span><span>3D AVATAR IN DEVELOPMENT</span></div>
+            </div>
+            <div className="stage-controls">
+              <div className="control-status"><span className={listening ? "pulse active" : "pulse"}/><span>{listening ? "Listening mode preview" : "Ready when you are"}</span></div>
+              <div className="control-buttons"><button className="round-control" onClick={() => setMuted(!muted)} aria-label={muted ? "Unmute" : "Mute"}>{muted ? <VolumeX size={18}/> : <Volume2 size={18}/>}</button><button className={listening ? "mic-button listening" : "mic-button"} onClick={() => setListening(!listening)}><Mic size={19}/><span>{listening ? "Stop listening" : "Start talking"}</span></button></div>
+              <p className="control-hint">Voice input will be enabled when the speech engine is connected.</p>
+            </div>
+          </section>
+
+          <aside className="chat-panel">
+            <div className="chat-header"><div><div className="chat-title">Conversation</div><div className="chat-subtitle"><span/> A private space to explore</div></div><button className="icon-button" aria-label="Conversation options"><Settings2 size={18}/></button></div>
+            <div className="chat-messages">
+              <div className="date-divider"><span/> TODAY <span/></div>
+              {messages.map((message, index) => <div className={message.role === "vera" ? "message-row vera-row" : "message-row user-row"} key={index}>
+                {message.role === "vera" && <div className="message-avatar">V</div>}
+                <div className="message-content"><div className="message-author">{message.role === "vera" ? "VERA" : "YOU"} <small>{message.role === "vera" ? "AI COMPANION" : "YOU"}</small></div><div className="message-bubble">{message.text}</div></div>
+              </div>)}
+              <div className="suggestion-block"><div className="suggestion-title"><Sparkles size={14}/> START WITH SOMETHING</div><button onClick={() => setDraft("Help me think through an idea I have.")}>Help me think through an idea <span>↗</span></button><button onClick={() => setDraft("I want to learn something new today.")}>I want to learn something new <span>↗</span></button><button onClick={() => setDraft("Let's have a relaxed conversation.")}>Let's have a relaxed conversation <span>↗</span></button></div>
+            </div>
+            <div className="composer-wrap"><form className="composer" onSubmit={e => { e.preventDefault(); sendMessage(); }}><input value={draft} onChange={e => setDraft(e.target.value)} placeholder="Write a message to VERA..." aria-label="Write a message to VERA"/><button type="submit" disabled={!draft.trim()} aria-label="Send message"><Send size={17}/></button></form><div className="composer-foot"><span><ShieldCheck size={13}/> Your conversation stays in this preview</span><span>ENTER TO SEND</span></div></div>
+          </aside>
+        </div>
+        <footer className="app-footer"><span>VERA AI <i>•</i> BUILDING A MORE HUMAN DIGITAL EXPERIENCE</span><span>EARLY PREVIEW <i>•</i> V0.1</span></footer>
+      </section>
+    </main>
+  );
+}
