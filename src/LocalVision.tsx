@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 import { pipeline } from "@huggingface/transformers";
 
@@ -18,6 +18,13 @@ export default function LocalVision({ videoRef, enabled, onVisionUpdate }: { vid
   const [results, setResults] = useState<Detection[]>([]);
   const [busy, setBusy] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  useEffect(() => {
+    if (!enabled) {
+      setResults([]);
+      setStatus("Camera is off. No current frame is available.");
+    }
+  }, [enabled]);
 
   async function analyze() {
     const video = videoRef.current;
