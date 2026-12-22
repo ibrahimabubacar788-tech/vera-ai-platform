@@ -138,7 +138,6 @@ export default function App() {
         setLocalStatus("LOCAL AI READY");
       }
 
-      setMessages(current => [...current, { role: "vera", text: "" }]);
       const history = nextMessages
         .filter((message, index) => !(index === 0 && message.role === "vera"))
         .map(message => ({
@@ -156,16 +155,22 @@ export default function App() {
       });
 
       let reply = "";
+      let responseStarted = false;
       for await (const chunk of stream) {
         const token = chunk.choices[0]?.delta?.content;
         if (typeof token === "string" && token) {
           reply += token;
-          setMessages(current => {
-            const updated = [...current];
-            const last = updated[updated.length - 1];
-            if (last?.role === "vera") updated[updated.length - 1] = { role: "vera", text: reply };
-            return updated;
-          });
+          if (!responseStarted) {
+            responseStarted = true;
+            setMessages(current => [...current, { role: "vera", text: reply }]);
+          } else {
+            setMessages(current => {
+              const updated = [...current];
+              const last = updated[updated.length - 1];
+              if (last?.role === "vera") updated[updated.length - 1] = { role: "vera", text: reply };
+              return updated;
+            });
+          }
         }
       }
 
@@ -223,7 +228,7 @@ export default function App() {
                 {message.role === "vera" && <div className="message-avatar">V</div>}
                 <div className="message-content"><div className="message-author">{message.role === "vera" ? "VERA" : "YOU"} <small>{message.role === "vera" ? "AI COMPANION" : "YOU"}</small></div><div className="message-bubble">{message.text}</div></div>
               </div>)}
-              {sending && <div className="message-row vera-row"><div className="message-avatar">V</div><div className="message-content"><div className="message-author">VERA <small>THINKING</small></div><div className="message-bubble">Preparing a response…</div></div></div>}
+              {sending && messages[messages.length - 1]?.role !== "vera" && <div className="message-row vera-row"><div className="message-avatar">V</div><div className="message-content"><div className="message-author">VERA <small>THINKING</small></div><div className="message-bubble">Preparing a response…</div></div></div>}
               {chatError && <div className="chat-error" role="alert">{chatError}</div>}
               <div className="suggestion-block"><div className="suggestion-title"><Sparkles size={14}/> START WITH SOMETHING</div><button onClick={() => setDraft("Help me think through an idea I have.")}>Help me think through an idea <span>↗</span></button><button onClick={() => setDraft("I want to learn something new today.")}>I want to learn something new <span>↗</span></button><button onClick={() => setDraft("Let's have a relaxed conversation.")}>Let's have a relaxed conversation <span>↗</span></button></div>
             </div>
