@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AudioLines, Mic, Send, Sparkles, Volume2, VolumeX, CircleHelp, Settings2, PanelLeftClose, Plus, ShieldCheck, ChevronDown } from "lucide-react";
 import Avatar3D from "./Avatar3D";
+import CameraPreview from "./CameraPreview";
 import { CreateMLCEngine } from "@mlc-ai/web-llm";
 
 
@@ -208,6 +209,7 @@ export default function App() {
                 </div>
               </div>
               <Avatar3D />
+              <CameraPreview />
               <div className="avatar-caption"><span className="live-dot"/><span>VERA</span><small>AI COMPANION</small></div>
               <div className="stage-footer"><span><i/> 3D RENDERER INTEGRATED</span><span>AVATAR MODEL PENDING</span></div>
             </div>
