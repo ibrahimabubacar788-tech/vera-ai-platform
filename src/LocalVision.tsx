@@ -26,16 +26,19 @@ export default function LocalVision({ videoRef, enabled, onVisionUpdate }: { vid
   const [ocrText, setOcrText] = useState("");
   const [ocrStatus, setOcrStatus] = useState("Text reader not loaded");
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const operationRef = useRef(0);
 
   useEffect(() => {
     if (!enabled) {
+      operationRef.current += 1;
+      setBusy(false);
       setResults([]);
       setOcrText("");
       setOcrStatus("Camera is off. No current frame is available.");
       setStatus("Camera is off. No current frame is available.");
       onVisionUpdate("");
     }
-  }, [enabled]);
+  }, [enabled, onVisionUpdate]);
 
   async function readText() {
     const video = videoRef.current;
@@ -43,6 +46,7 @@ export default function LocalVision({ videoRef, enabled, onVisionUpdate }: { vid
       setOcrStatus("Turn on the camera and wait for the preview before reading text.");
       return;
     }
+    const operation = ++operationRef.current;
     setBusy(true);
     setOcrStatus("Preparing local text reader. Language data may download on first use…");
     setOcrText("");
@@ -60,17 +64,22 @@ export default function LocalVision({ videoRef, enabled, onVisionUpdate }: { vid
       ctx.restore();
       if (!ocrWorkerPromise) ocrWorkerPromise = createWorker("eng");
       const worker = await ocrWorkerPromise;
+      if (operation !== operationRef.current) return;
       setOcrStatus("Reading visible text locally…");
       const result = await worker.recognize(canvas);
+      if (operation !== operationRef.current) return;
       const text = result.data.text.trim();
       setOcrText(text);
       setOcrStatus(text ? "Text reading complete. Check the result for recognition errors." : "No readable text found in this frame.");
-      onVisionUpdate([text ? `Detected objects: ${results.map(item => item.label).join(", ") || "none reported"}. Text read from camera: ${text}` : visionContextFallback(results)].join(" "));
+      onVisionUpdate(text
+        ? `Detected objects: ${results.map(item => item.label).join(", ") || "none reported"}. Text read from camera: ${text}`
+        : visionContextFallback(results));
     } catch (error) {
+      if (operation !== operationRef.current) return;
       ocrWorkerPromise = null;
       setOcrStatus(error instanceof Error ? error.message : "Local text reading failed.");
     } finally {
-      setBusy(false);
+      if (operation === operationRef.current) setBusy(false);
     }
   }
 
@@ -80,6 +89,7 @@ export default function LocalVision({ videoRef, enabled, onVisionUpdate }: { vid
       setStatus("Turn on the camera and wait for the preview before analyzing.");
       return;
     }
+    const operation = ++operationRef.current;
     setBusy(true);
     setStatus("Loading local vision model. First download may take time…");
     try {
@@ -95,8 +105,10 @@ export default function LocalVision({ videoRef, enabled, onVisionUpdate }: { vid
       ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
       ctx.restore();
       const model = await getDetector();
+      if (operation !== operationRef.current) return;
       setStatus("Analyzing frame locally…");
       const output = await model(canvas, { threshold: 0.35 });
+      if (operation !== operationRef.current) return;
       const detections = (Array.isArray(output) ? output : []) as Detection[];
       setResults(detections);
       onVisionUpdate(detections.length ? detections.map(item => `${item.label} (${Math.round(item.score * 100)}% confidence)`).join(", ") : "No recognizable objects detected.");
@@ -104,11 +116,12 @@ export default function LocalVision({ videoRef, enabled, onVisionUpdate }: { vid
         ? "Local object detection complete. Labels and confidence scores are estimates."
         : "No recognizable objects found in this frame.");
     } catch (error) {
+      if (operation !== operationRef.current) return;
       detectorPromise = null;
       onVisionUpdate("");
       setStatus(error instanceof Error ? error.message : "Local vision could not start. Check WebGPU support and model download access.");
     } finally {
-      setBusy(false);
+      if (operation === operationRef.current) setBusy(false);
     }
   }
 
