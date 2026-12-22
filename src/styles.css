@@ -89,3 +89,9 @@ h1{font:600 clamp(24px,3vw,36px) Manrope;letter-spacing:-1.5px;margin:9px 0 6px;
 .camera-note,.camera-error{margin:0;color:#92839d;font-size:7px;line-height:1.4;display:flex;gap:4px;align-items:flex-start}
 .camera-error{color:#ffb3c1}
 @media(max-width:760px){.camera-preview{right:10px;top:10px;width:132px}.camera-preview-screen{height:88px}.camera-note{display:none}}
+
+/* Honest placeholder for the photorealistic real-time human renderer. */
+.human-renderer-pending{position:absolute;z-index:4;left:50%;top:48%;transform:translate(-50%,-50%);width:min(78%,420px);display:flex;align-items:center;flex-direction:column;gap:10px;text-align:center;color:#d9c7ea}
+.human-renderer-icon{width:66px;height:66px;display:grid;place-items:center;border-radius:50%;border:1px solid #c58bfa55;background:radial-gradient(circle at 35% 25%,#7c4c9d,#20152d 72%);box-shadow:0 0 55px #a34dff30;font:700 28px Manrope;color:#f5eaff}
+.human-renderer-pending strong{font:600 10px Manrope;letter-spacing:2px}
+.human-renderer-pending span{font-size:7px;letter-spacing:1.2px;color:#8f7ba2}
