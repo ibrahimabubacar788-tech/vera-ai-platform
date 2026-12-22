@@ -50,10 +50,11 @@ const server = createServer(async (request, response) => {
     });
   }
 
-  if (request.method !== "POST" || url.pathname !== "/api/chat") {
+  if (request.method !== "POST" || !["/api/chat", "/api/chat/stream"].includes(url.pathname)) {
     return sendJson(response, 404, { error: "Route not found." });
   }
 
+  const streaming = url.pathname === "/api/chat/stream";
   const allowedOrigin = process.env.VERA_ALLOWED_ORIGIN;
   const origin = request.headers.origin;
   if (allowedOrigin && origin && origin !== allowedOrigin) {
@@ -117,7 +118,8 @@ const server = createServer(async (request, response) => {
           },
           ...cleanMessages
         ],
-        temperature: 0.7
+        temperature: 0.7,
+        stream: streaming
       }),
       signal: AbortSignal.timeout(30_000)
     });
@@ -125,6 +127,21 @@ const server = createServer(async (request, response) => {
     if (!upstream.ok) {
       console.error("AI provider returned status", upstream.status);
       return sendJson(response, 502, { error: "The AI service could not complete that request. Please try again." });
+    }
+
+    if (streaming) {
+      response.writeHead(200, {
+        "content-type": "text/event-stream; charset=utf-8",
+        "cache-control": "no-cache, no-transform",
+        "connection": "keep-alive",
+        "x-content-type-options": "nosniff"
+      });
+      for await (const chunk of upstream.body) {
+        if (response.destroyed) break;
+        response.write(chunk);
+      }
+      if (!response.destroyed) response.end();
+      return;
     }
 
     const data = await upstream.json();
@@ -135,6 +152,10 @@ const server = createServer(async (request, response) => {
     return sendJson(response, 200, { reply: reply.trim() });
   } catch (error) {
     console.error("AI request failed:", error instanceof Error ? error.message : "unknown error");
+    if (response.headersSent) {
+      response.destroy();
+      return;
+    }
     return sendJson(response, 502, { error: "VERA could not reach the AI service. Please try again shortly." });
   }
 });
