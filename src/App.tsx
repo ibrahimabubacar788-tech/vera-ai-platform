@@ -1,11 +1,9 @@
 import { useState } from "react";
-import { AudioLines, Mic, MicOff, Send, Sparkles, Volume2, VolumeX, CircleHelp, Settings2, PanelLeftClose, Plus, Radio, ShieldCheck, ChevronDown } from "lucide-react";
+import { AudioLines, Mic, Send, Sparkles, Volume2, VolumeX, CircleHelp, Settings2, PanelLeftClose, Plus, ShieldCheck, ChevronDown } from "lucide-react";
+import Avatar3D from "./Avatar3D";
 
 type Message = { role: "vera" | "you"; text: string };
-
-const starterMessages: Message[] = [
-  { role: "vera", text: "Hi, I'm VERA. It's lovely to meet you. What would you like to talk about?" }
-];
+const starterMessages: Message[] = [{ role: "vera", text: "Hi, I'm VERA. It's lovely to meet you. What would you like to talk about?" }];
 
 export default function App() {
   const [messages, setMessages] = useState<Message[]>(starterMessages);
@@ -18,22 +16,16 @@ export default function App() {
     if (!text) return;
     setMessages(current => [...current, { role: "you", text }]);
     setDraft("");
-    // The live AI response service will be connected in the next milestone.
-    window.setTimeout(() => {
-      setMessages(current => [...current, {
-        role: "vera",
-        text: "I hear you. My live conversation engine is still being connected, but this is where our real-time conversation will happen."
-      }]);
-    }, 500);
+    window.setTimeout(() => setMessages(current => [...current, {
+      role: "vera",
+      text: "I hear you. My live conversation engine is still being connected, but this is where our real-time conversation will happen."
+    }]), 500);
   }
 
   return (
     <main className="app-shell">
       <aside className="sidebar">
-        <div className="brand">
-          <div className="brand-mark"><span>V</span></div>
-          <div><strong>VERA<span> AI</span></strong><small>THE HUMAN SIDE OF AI</small></div>
-        </div>
+        <div className="brand"><div className="brand-mark"><span>V</span></div><div><strong>VERA<span> AI</span></strong><small>THE HUMAN SIDE OF AI</small></div></div>
         <button className="new-chat" onClick={() => setMessages(starterMessages)}><Plus size={17}/> New conversation</button>
         <div className="side-label">YOUR SPACE</div>
         <button className="side-link active"><AudioLines size={17}/> Live conversation</button>
@@ -43,14 +35,12 @@ export default function App() {
           <button className="profile"><div className="profile-avatar">V</div><span><b>VERA Studio</b><small>Personal workspace</small></span><ChevronDown size={15}/></button>
         </div>
       </aside>
-
       <section className="main-area">
         <header className="topbar">
           <div className="mobile-brand"><div className="brand-mark"><span>V</span></div><b>VERA AI</b></div>
           <div className="breadcrumb"><span>Workspace</span><span className="slash">/</span><b>Live conversation</b></div>
           <div className="top-actions"><span className="connection"><i/> STUDIO PREVIEW</span><button className="icon-button" aria-label="Help"><CircleHelp size={18}/></button><button className="icon-button" aria-label="Settings"><Settings2 size={18}/></button></div>
         </header>
-
         <div className="workspace">
           <section className="stage-column">
             <div className="stage-heading"><div><div className="eyebrow"><span className="eyebrow-dot"/> YOUR AI COMPANION</div><h1>A more human <em>conversation.</em></h1><p>A space to think out loud, explore ideas and feel heard.</p></div><button className="stage-menu" aria-label="Collapse sidebar"><PanelLeftClose size={18}/></button></div>
@@ -61,23 +51,19 @@ export default function App() {
                 <div className="avatar-halo"/>
                 <div className="avatar-head">
                   <div className="hair hair-back"/>
-                  <div className="neck"/>
-                  <div className="shoulders"/>
-                  <div className="face">
-                    <div className="hair hair-top"/>
-                    <div className="part"/>
+                  <div className="neck"/><div className="shoulders"/>
+                  <div className="face"><div className="hair hair-top"/><div className="part"/>
                     <div className="brow brow-left"/><div className="brow brow-right"/>
                     <div className="eye eye-left"><i/></div><div className="eye eye-right"><i/></div>
-                    <div className="nose"/>
-                    <div className="smile"/>
+                    <div className="nose"/><div className="smile"/>
                     <div className="earring left"/><div className="earring right"/>
                   </div>
-                  <div className="necklace"><i/></div>
-                  <div className="top"/>
+                  <div className="necklace"><i/></div><div className="top"/>
                 </div>
               </div>
+              <Avatar3D />
               <div className="avatar-caption"><span className="live-dot"/><span>VERA</span><small>AI COMPANION</small></div>
-              <div className="stage-footer"><span><i/> Visual identity preview</span><span>3D AVATAR IN DEVELOPMENT</span></div>
+              <div className="stage-footer"><span><i/> 3D MODEL LOADER READY</span><span>VERA MODEL ASSET REQUIRED</span></div>
             </div>
             <div className="stage-controls">
               <div className="control-status"><span className={listening ? "pulse active" : "pulse"}/><span>{listening ? "Listening mode preview" : "Ready when you are"}</span></div>
@@ -85,7 +71,6 @@ export default function App() {
               <p className="control-hint">Voice input will be enabled when the speech engine is connected.</p>
             </div>
           </section>
-
           <aside className="chat-panel">
             <div className="chat-header"><div><div className="chat-title">Conversation</div><div className="chat-subtitle"><span/> A private space to explore</div></div><button className="icon-button" aria-label="Conversation options"><Settings2 size={18}/></button></div>
             <div className="chat-messages">
@@ -99,7 +84,7 @@ export default function App() {
             <div className="composer-wrap"><form className="composer" onSubmit={e => { e.preventDefault(); sendMessage(); }}><input value={draft} onChange={e => setDraft(e.target.value)} placeholder="Write a message to VERA..." aria-label="Write a message to VERA"/><button type="submit" disabled={!draft.trim()} aria-label="Send message"><Send size={17}/></button></form><div className="composer-foot"><span><ShieldCheck size={13}/> Your conversation stays in this preview</span><span>ENTER TO SEND</span></div></div>
           </aside>
         </div>
-        <footer className="app-footer"><span>VERA AI <i>•</i> BUILDING A MORE HUMAN DIGITAL EXPERIENCE</span><span>EARLY PREVIEW <i>•</i> V0.1</span></footer>
+        <footer className="app-footer"><span>VERA AI <i>•</i> BUILDING A MORE HUMAN DIGITAL EXPERIENCE</span><span>EARLY PREVIEW <i>•</i> V0.2</span></footer>
       </section>
     </main>
   );
