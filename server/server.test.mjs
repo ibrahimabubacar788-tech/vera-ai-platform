@@ -50,3 +50,59 @@ test("VERA API smoke tests", async t => {
     server.kill();
   }
 });
+
+test("VERA forwards validated messages to the configured AI provider", async () => {
+  const providerPort = 18792;
+  const apiPort = 18793;
+  const providerUrl = `http://127.0.0.1:${providerPort}/v1/chat/completions`;
+  let receivedRequest;
+  const { createServer } = await import("node:http");
+  const provider = createServer(async (request, response) => {
+    const chunks = [];
+    for await (const chunk of request) chunks.push(chunk);
+    receivedRequest = {
+      authorization: request.headers.authorization,
+      body: JSON.parse(Buffer.concat(chunks).toString("utf8"))
+    };
+    response.writeHead(200, { "content-type": "application/json" });
+    response.end(JSON.stringify({ choices: [{ message: { content: "Hello. I'm VERA." } }] }));
+  });
+  await new Promise(resolve => provider.listen(providerPort, "127.0.0.1", resolve));
+  const api = spawn(process.execPath, ["server/index.mjs"], {
+    env: {
+      ...process.env,
+      API_PORT: String(apiPort),
+      AI_API_URL: providerUrl,
+      AI_API_KEY: "test-secret-not-for-client",
+      AI_MODEL: "test-model"
+    },
+    stdio: "ignore"
+  });
+  const apiUrl = `http://127.0.0.1:${apiPort}`;
+  try {
+    let ready = false;
+    for (let attempt = 0; attempt < 40; attempt += 1) {
+      try {
+        const response = await fetch(`${apiUrl}/api/health`);
+        if (response.ok) { ready = true; break; }
+      } catch {
+        await new Promise(resolve => setTimeout(resolve, 100));
+      }
+    }
+    assert.equal(ready, true, "configured VERA API should start");
+
+    const response = await fetch(`${apiUrl}/api/chat`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ messages: [{ role: "user", content: "Hello" }] })
+    });
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { reply: "Hello. I'm VERA." });
+    assert.equal(receivedRequest.authorization, "Bearer test-secret-not-for-client");
+    assert.equal(receivedRequest.body.model, "test-model");
+    assert.equal(receivedRequest.body.messages.at(-1).content, "Hello");
+  } finally {
+    api.kill();
+    await new Promise(resolve => provider.close(resolve));
+  }
+});
