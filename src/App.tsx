@@ -88,7 +88,7 @@ export default function App() {
     setSending(true);
 
     try {
-      const response = await fetch("/api/chat", {
+      const response = await fetch("/api/chat/stream", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
@@ -100,12 +100,46 @@ export default function App() {
             }))
         })
       });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data?.error || "VERA could not respond. Please try again.");
-      if (typeof data.reply !== "string" || !data.reply.trim()) {
-        throw new Error("The conversation service returned an empty reply.");
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data?.error || "VERA could not respond. Please try again.");
       }
-      setMessages(current => [...current, { role: "vera", text: data.reply.trim() }]);
+      if (!response.body) throw new Error("Streaming is not available in this browser.");
+      setMessages(current => [...current, { role: "vera", text: "" }]);
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let reply = "";
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const events = buffer.split("\\n\\n");
+        buffer = events.pop() || "";
+        for (const event of events) {
+          for (const line of event.split("\\n")) {
+            if (!line.startsWith("data:")) continue;
+            const payload = line.slice(5).trim();
+            if (payload === "[DONE]") continue;
+            try {
+              const parsed = JSON.parse(payload);
+              const token = parsed?.choices?.[0]?.delta?.content;
+              if (typeof token === "string" && token) {
+                reply += token;
+                setMessages(current => {
+                  const next = [...current];
+                  const last = next[next.length - 1];
+                  if (last?.role === "vera") next[next.length - 1] = { role: "vera", text: reply };
+                  return next;
+                });
+              }
+            } catch {
+              // Ignore provider keepalive or non-JSON event lines.
+            }
+          }
+        }
+      }
+      if (!reply.trim()) throw new Error("The conversation service returned an empty response.");
     } catch (error) {
       setChatError(error instanceof Error ? error.message : "Unable to reach the VERA conversation service.");
     } finally {
