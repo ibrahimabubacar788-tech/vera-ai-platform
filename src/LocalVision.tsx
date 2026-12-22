@@ -13,7 +13,7 @@ async function getDetector() {
   return detectorPromise;
 }
 
-export default function LocalVision({ videoRef, enabled }: { videoRef: RefObject<HTMLVideoElement | null>; enabled: boolean }) {
+export default function LocalVision({ videoRef, enabled, onVisionUpdate }: { videoRef: RefObject<HTMLVideoElement | null>; enabled: boolean; onVisionUpdate: (summary: string) => void }) {
   const [status, setStatus] = useState("Vision model not loaded");
   const [results, setResults] = useState<Detection[]>([]);
   const [busy, setBusy] = useState(false);
@@ -44,11 +44,13 @@ export default function LocalVision({ videoRef, enabled }: { videoRef: RefObject
       const output = await model(canvas, { threshold: 0.35 });
       const detections = (Array.isArray(output) ? output : []) as Detection[];
       setResults(detections);
+      onVisionUpdate(detections.length ? detections.map(item => `${item.label} (${Math.round(item.score * 100)}% confidence)`).join(", ") : "No recognizable objects detected.");
       setStatus(detections.length
         ? "Local object detection complete. Labels and confidence scores are estimates."
         : "No recognizable objects found in this frame.");
     } catch (error) {
       detectorPromise = null;
+      onVisionUpdate("");
       setStatus(error instanceof Error ? error.message : "Local vision could not start. Check WebGPU support and model download access.");
     } finally {
       setBusy(false);
