@@ -6,32 +6,26 @@ VERA AI is an interactive digital-human platform. This repository contains the f
 
 - Premium responsive conversation-studio interface
 - VERA visual placeholder and studio layout
-- Local message composer and preview conversation
+- Browser-local AI inference using WebLLM and WebGPU (model downloads on first use, then runs on-device)
+- Streaming local model responses without a third-party AI API
+- Browser speech-to-text and speech playback where supported
 - Browser-provided speech-to-text input (where supported); recognized words are placed in the composer
 - Clear preview-state messaging so users are not led to believe an AI service is connected
 
-**Important:** live AI responses, generated speech, real-time lip-sync, and the production 3D avatar are not connected yet. Speech-to-text uses the browser's SpeechRecognition API where available and may require microphone permission. The character illustration is a temporary interface placeholder, not the approved final VERA character model.
+**Important:** VERA's chat is being migrated to local browser inference. It requires a compatible WebGPU browser and a one-time model download; after that, inference runs on the device. No external AI API key or paid AI endpoint is required. Browser speech playback is available where supported. Real-time lip-sync and the production 3D avatar are not connected yet. The character illustration is a temporary interface placeholder, not the approved final VERA character model.
 
 ## Run locally
 
-Requirements: Node.js 20 or newer. Open two terminals from the repository root.
-
-Terminal 1 — API server:
-
-```bash
-cp .env.example .env
-# Set AI_API_URL, AI_API_KEY, and AI_MODEL in your server environment.
-npm run server
-```
-
-Terminal 2 — web interface:
+Requirements: Node.js 20 or newer and a browser/device with WebGPU support.
 
 ```bash
 npm install
 npm run dev
 ```
 
-The Vite development server forwards `/api` requests to the local API server on port 8787. The API returns a clear configuration error until valid server-side AI settings are provided. Never put the API key in frontend code or commit a real `.env` file.
+Open the local Vite URL printed in the terminal. On the first message, VERA downloads the selected compact language model into browser-managed storage. The first download can be large and requires an internet connection. After it is cached, model inference runs locally on the device without calling a third-party AI API.
+
+The browser must support WebGPU and have enough available memory for the selected model. On unsupported devices, local chat will show a clear error rather than silently falling back to a cloud provider.
 
 Create a production build:
 
@@ -40,19 +34,23 @@ npm run build
 npm run preview
 ```
 
+## Local AI architecture
+
+- Runtime: WebLLM in the browser
+- Acceleration: WebGPU where available
+- Model: Qwen2.5 0.5B Instruct, quantized for browser inference
+- Conversation: streamed locally from the in-browser model
+- Voice: browser speech synthesis and speech recognition where supported
+
+The server-side API remains in the repository for optional future experiments, but the current chat interface does not call it and does not require AI provider credentials.
+
 ## Planned milestones
 
-1. Web application foundation (current)
-2. Integrate the approved VERA 3D character and rig
-3. Add streaming voice output and real-time conversation audio
-4. Synchronize lip movement, expressions, gaze, and gestures
-5. Connect the conversation service securely and test end-to-end
-
-## API configuration
-
-The backend accepts an OpenAI-compatible chat-completions endpoint through `AI_API_URL`, with `AI_API_KEY` and `AI_MODEL` supplied as server environment variables. The example values in `.env.example` are placeholders. A real provider account and valid credentials are required before VERA can generate responses.
-
-The API includes request-size and message-length limits, basic per-IP rate limiting, input validation, and generic upstream error messages. For production, deploy behind HTTPS and a trusted reverse proxy, configure `VERA_ALLOWED_ORIGIN`, add persistent rate limiting and authentication, and review the provider's data-handling terms.
+1. Browser-local AI conversation foundation
+2. Improve local model selection, device compatibility and offline startup
+3. Integrate the approved VERA 3D character and rig
+4. Add voice turn-taking and synchronized speech animation
+5. Optimize performance for lower-memory devices
 
 ## Security
 
