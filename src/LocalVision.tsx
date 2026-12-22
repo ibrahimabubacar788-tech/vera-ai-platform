@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 import { pipeline } from "@huggingface/transformers";
+import { createWorker } from "tesseract.js";
 
 type Detection = { label: string; score: number; box: { xmin: number; ymin: number; xmax: number; ymax: number } };
 let detectorPromise: Promise<any> | null = null;
+let ocrWorkerPromise: ReturnType<typeof createWorker> | null = null;
 
 async function getDetector() {
   if (!("gpu" in navigator)) throw new Error("This browser does not support WebGPU. Local vision needs a compatible browser and graphics device.");
@@ -13,18 +15,64 @@ async function getDetector() {
   return detectorPromise;
 }
 
+function visionContextFallback(items: Detection[]) {
+  return items.length ? `Detected objects: ${items.map(item => item.label).join(", ")}.` : "No recognizable objects detected.";
+}
+
 export default function LocalVision({ videoRef, enabled, onVisionUpdate }: { videoRef: RefObject<HTMLVideoElement | null>; enabled: boolean; onVisionUpdate: (summary: string) => void }) {
   const [status, setStatus] = useState("Vision model not loaded");
   const [results, setResults] = useState<Detection[]>([]);
   const [busy, setBusy] = useState(false);
+  const [ocrText, setOcrText] = useState("");
+  const [ocrStatus, setOcrStatus] = useState("Text reader not loaded");
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
     if (!enabled) {
       setResults([]);
+      setOcrText("");
+      setOcrStatus("Camera is off. No current frame is available.");
       setStatus("Camera is off. No current frame is available.");
+      onVisionUpdate("");
     }
   }, [enabled]);
+
+  async function readText() {
+    const video = videoRef.current;
+    if (!enabled || !video || !video.videoWidth || busy) {
+      setOcrStatus("Turn on the camera and wait for the preview before reading text.");
+      return;
+    }
+    setBusy(true);
+    setOcrStatus("Preparing local text reader. Language data may download on first use…");
+    setOcrText("");
+    try {
+      const canvas = canvasRef.current ?? document.createElement("canvas");
+      canvasRef.current = canvas;
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("Could not prepare the camera frame.");
+      ctx.save();
+      ctx.translate(canvas.width, 0);
+      ctx.scale(-1, 1);
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      ctx.restore();
+      if (!ocrWorkerPromise) ocrWorkerPromise = createWorker("eng");
+      const worker = await ocrWorkerPromise;
+      setOcrStatus("Reading visible text locally…");
+      const result = await worker.recognize(canvas);
+      const text = result.data.text.trim();
+      setOcrText(text);
+      setOcrStatus(text ? "Text reading complete. Check the result for recognition errors." : "No readable text found in this frame.");
+      onVisionUpdate([text ? `Detected objects: ${results.map(item => item.label).join(", ") || "none reported"}. Text read from camera: ${text}` : visionContextFallback(results)].join(" "));
+    } catch (error) {
+      ocrWorkerPromise = null;
+      setOcrStatus(error instanceof Error ? error.message : "Local text reading failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function analyze() {
     const video = videoRef.current;
@@ -70,6 +118,9 @@ export default function LocalVision({ videoRef, enabled, onVisionUpdate }: { vid
       {busy ? "Analyzing…" : "Analyze what the camera sees"}
     </button>
     <p className="camera-note" role="status">{status}</p>
+    <button className="camera-toggle" disabled={!enabled || busy} onClick={readText}>{busy ? "Working…" : "Read text in camera view"}</button>
+    <p className="camera-note" role="status">{ocrStatus}</p>
+    {ocrText && <pre className="ocr-result">{ocrText}</pre>}
     {results.length > 0 && <ul className="vision-results">{results.map((item, index) =>
       <li key={index}><span>{item.label}</span><b>{Math.round(item.score * 100)}%</b></li>
     )}</ul>}
