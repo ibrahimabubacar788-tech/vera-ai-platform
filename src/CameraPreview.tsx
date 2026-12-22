@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Camera, CameraOff, ShieldCheck, ScanEye } from "lucide-react";
 import LocalVision from "./LocalVision";
 
-export default function CameraPreview() {
+export default function CameraPreview({ onVisionUpdate }: { onVisionUpdate: (summary: string) => void }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const [active, setActive] = useState(false);
@@ -82,7 +82,7 @@ export default function CameraPreview() {
         {active ? "Turn camera off" : "Enable camera"}
       </button>
       {active && <button className="camera-toggle" onClick={captureFrame}><ScanEye size={15}/> Capture frame for vision</button>}
-      <LocalVision videoRef={videoRef} enabled={active} />
+      <LocalVision videoRef={videoRef} enabled={active} onVisionUpdate={onVisionUpdate} />
       {snapshotStatus && <p className="camera-note" role="status">{snapshotStatus}</p>}
       <p className="camera-note"><ShieldCheck size={12}/> Camera starts only when you enable it. Preview stays in this browser.</p>
       {error && <p className="camera-error" role="alert">{error}</p>}
