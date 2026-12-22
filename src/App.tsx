@@ -214,7 +214,7 @@ export default function App() {
             <div className="stage-controls">
               <div className="control-status"><span className={listening ? "pulse active" : "pulse"}/><span>{listening ? "Listening mode preview" : "Ready when you are"}</span></div>
               <div className="control-buttons"><button className="round-control" onClick={toggleVoice} aria-label={muted ? "Unmute" : "Mute"}>{muted ? <VolumeX size={18}/> : <Volume2 size={18}/>}</button><button className={listening ? "mic-button listening" : "mic-button"} onClick={toggleListening}><Mic size={19}/><span>{listening ? "Stop listening" : "Speak to text"}</span></button></div>
-              <p className="control-hint">{speechError || "{localProgress || "Local AI runs on this device after its model downloads. Browser voice playback is available."}"}</p>
+              <p className="control-hint">{speechError || localProgress || "Local AI runs on this device after its model downloads. Browser voice playback is available."}</p>
             </div>
           </section>
           <aside className="chat-panel">
