@@ -1,0 +1,19 @@
+{
+  "name": "VERA AI Development",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:1-20-bookworm",
+  "forwardPorts": [5173],
+  "portsAttributes": {
+    "5173": {
+      "label": "VERA AI preview",
+      "onAutoForward": "openBrowser"
+    }
+  },
+  "postCreateCommand": "npm install",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        " dbaeumer.vscode-eslint"
+      ]
+    }
+  }
+}
