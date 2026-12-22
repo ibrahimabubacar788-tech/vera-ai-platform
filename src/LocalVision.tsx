@@ -6,10 +6,11 @@ type Detection = { label: string; score: number; box: { xmin: number; ymin: numb
 let detectorPromise: Promise<any> | null = null;
 
 async function getDetector() {
+  if (!("gpu" in navigator)) throw new Error("This browser does not support WebGPU. Local vision needs a compatible browser and graphics device.");
   if (!detectorPromise) {
     detectorPromise = pipeline("object-detection", "Xenova/detr-resnet-50", {
       device: "webgpu"
-    }) as Promise<ObjectDetectionPipeline>;
+    });
   }
   return detectorPromise;
 }
