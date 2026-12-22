@@ -1,7 +1,40 @@
 # VERA AI
 
-VERA AI is an interactive digital-human platform.
+VERA AI is an interactive digital-human platform. This repository contains the first web application foundation.
 
-## Project status
+## Current milestone
 
-Initial repository setup.
+- Premium responsive conversation-studio interface
+- VERA visual placeholder and studio layout
+- Local message composer and preview conversation
+- Microphone and audio controls presented as UI placeholders
+
+**Important:** live AI responses, speech recognition, generated speech, real-time lip-sync, and the production 3D avatar are not connected yet. The character illustration is a temporary interface placeholder, not the approved final VERA character model.
+
+## Run locally
+
+Requirements: Node.js 20 or newer.
+
+```bash
+npm install
+npm run dev
+```
+
+Create a production build:
+
+```bash
+npm run build
+npm run preview
+```
+
+## Planned milestones
+
+1. Web application foundation (current)
+2. Integrate the approved VERA 3D character and rig
+3. Add real-time speech input and generated voice
+4. Synchronize lip movement, expressions, gaze, and gestures
+5. Connect the conversation service securely and test end-to-end
+
+## Security
+
+Never commit API keys, access tokens, private credentials, or production secrets. Use server-side environment variables for private service credentials.
