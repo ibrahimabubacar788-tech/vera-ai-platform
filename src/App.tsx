@@ -29,6 +29,8 @@ export default function App() {
   const [listening, setListening] = useState(false);
   const [muted, setMuted] = useState(false);
   const [speechError, setSpeechError] = useState("");
+  const [sending, setSending] = useState(false);
+  const [chatError, setChatError] = useState("");
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
 
   useEffect(() => () => recognitionRef.current?.stop(), []);
@@ -76,19 +78,46 @@ export default function App() {
     }
   }
 
-  function sendMessage() {
+  async function sendMessage() {
     const text = draft.trim();
-    if (!text) return;
-    setMessages(current => [...current, { role: "you", text }]);
+    if (!text || sending) return;
+    const nextMessages = [...messages, { role: "you" as const, text }];
+    setMessages(nextMessages);
     setDraft("");
+    setChatError("");
+    setSending(true);
 
+    try {
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          messages: nextMessages
+            .filter(message => message.role !== "vera" || messages.indexOf(message) !== 0)
+            .map(message => ({
+              role: message.role === "you" ? "user" : "assistant",
+              content: message.text
+            }))
+        })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data?.error || "VERA could not respond. Please try again.");
+      if (typeof data.reply !== "string" || !data.reply.trim()) {
+        throw new Error("The conversation service returned an empty reply.");
+      }
+      setMessages(current => [...current, { role: "vera", text: data.reply.trim() }]);
+    } catch (error) {
+      setChatError(error instanceof Error ? error.message : "Unable to reach the VERA conversation service.");
+    } finally {
+      setSending(false);
+    }
   }
 
   return (
     <main className="app-shell">
       <aside className="sidebar">
         <div className="brand"><div className="brand-mark"><span>V</span></div><div><strong>VERA<span> AI</span></strong><small>THE HUMAN SIDE OF AI</small></div></div>
-        <button className="new-chat" onClick={() => setMessages(starterMessages)}><Plus size={17}/> New conversation</button>
+        <button className="new-chat" onClick={() => { setMessages(starterMessages); setChatError(""); setDraft(""); }}><Plus size={17}/> New conversation</button>
         <div className="side-label">YOUR SPACE</div>
         <button className="side-link active"><AudioLines size={17}/> Live conversation</button>
         <button className="side-link" disabled><Sparkles size={17}/> Discover <span className="soon">SOON</span></button>
@@ -134,16 +163,18 @@ export default function App() {
             </div>
           </section>
           <aside className="chat-panel">
-            <div className="chat-header"><div><div className="chat-title">Conversation</div><div className="chat-subtitle"><span/> Conversation preview</div></div><button className="icon-button" aria-label="Conversation options"><Settings2 size={18}/></button></div>
+            <div className="chat-header"><div><div className="chat-title">Conversation</div><div className="chat-subtitle"><span/> {sending ? "VERA is thinking" : "AI conversation"}</div></div><button className="icon-button" aria-label="Conversation options"><Settings2 size={18}/></button></div>
             <div className="chat-messages">
               <div className="date-divider"><span/> TODAY <span/></div>
               {messages.map((message, index) => <div className={message.role === "vera" ? "message-row vera-row" : "message-row user-row"} key={index}>
                 {message.role === "vera" && <div className="message-avatar">V</div>}
                 <div className="message-content"><div className="message-author">{message.role === "vera" ? "VERA" : "YOU"} <small>{message.role === "vera" ? "AI COMPANION" : "YOU"}</small></div><div className="message-bubble">{message.text}</div></div>
               </div>)}
+              {sending && <div className="message-row vera-row"><div className="message-avatar">V</div><div className="message-content"><div className="message-author">VERA <small>THINKING</small></div><div className="message-bubble">Preparing a response…</div></div></div>}
+              {chatError && <div className="chat-error" role="alert">{chatError}</div>}
               <div className="suggestion-block"><div className="suggestion-title"><Sparkles size={14}/> START WITH SOMETHING</div><button onClick={() => setDraft("Help me think through an idea I have.")}>Help me think through an idea <span>↗</span></button><button onClick={() => setDraft("I want to learn something new today.")}>I want to learn something new <span>↗</span></button><button onClick={() => setDraft("Let's have a relaxed conversation.")}>Let's have a relaxed conversation <span>↗</span></button></div>
             </div>
-            <div className="composer-wrap"><form className="composer" onSubmit={e => { e.preventDefault(); sendMessage(); }}><input value={draft} onChange={e => setDraft(e.target.value)} placeholder="Write a message to VERA..." aria-label="Write a message to VERA"/><button type="submit" disabled={!draft.trim()} aria-label="Send message"><Send size={17}/></button></form><div className="composer-foot"><span><ShieldCheck size={13}/> Preview only · not sent to an AI service</span><span>ENTER TO SEND</span></div></div>
+            <div className="composer-wrap"><form className="composer" onSubmit={e => { e.preventDefault(); sendMessage(); }}><input value={draft} onChange={e => setDraft(e.target.value)} placeholder="Write a message to VERA..." aria-label="Write a message to VERA"/><button type="submit" disabled={!draft.trim() || sending} aria-label="Send message"><Send size={17}/></button></form><div className="composer-foot"><span><ShieldCheck size={13}/> Messages sent to configured VERA AI service</span><span>ENTER TO SEND</span></div></div>
           </aside>
         </div>
         <footer className="app-footer"><span>VERA AI <i>•</i> BUILDING A MORE HUMAN DIGITAL EXPERIENCE</span><span>EARLY PREVIEW <i>•</i> V0.2</span></footer>
