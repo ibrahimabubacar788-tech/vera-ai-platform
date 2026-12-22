@@ -21,7 +21,8 @@
     "vite": "^6.0.7",
     "dotenv": "^16.4.7",
     "@mlc-ai/web-llm": "^0.2.89",
-    "@huggingface/transformers": "^3.7.2"
+    "@huggingface/transformers": "^3.7.2",
+    "tesseract.js": "^6.0.1"
   },
   "devDependencies": {
     "@types/react": "^18.3.18",
