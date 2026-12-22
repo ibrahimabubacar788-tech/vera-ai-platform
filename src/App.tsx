@@ -3,7 +3,7 @@ import { AudioLines, Mic, Send, Sparkles, Volume2, VolumeX, CircleHelp, Settings
 import Avatar3D from "./Avatar3D";
 
 type Message = { role: "vera" | "you"; text: string };
-const starterMessages: Message[] = [{ role: "vera", text: "Hi, I'm VERA. It's lovely to meet you. What would you like to talk about?" }];
+const starterMessages: Message[] = [{ role: "vera", text: "Hi, I’m VERA. This is an early interface preview. My live AI conversation service is not connected yet." }];
 
 export default function App() {
   const [messages, setMessages] = useState<Message[]>(starterMessages);
@@ -16,10 +16,7 @@ export default function App() {
     if (!text) return;
     setMessages(current => [...current, { role: "you", text }]);
     setDraft("");
-    window.setTimeout(() => setMessages(current => [...current, {
-      role: "vera",
-      text: "I hear you. My live conversation engine is still being connected, but this is where our real-time conversation will happen."
-    }]), 500);
+
   }
 
   return (
@@ -63,7 +60,7 @@ export default function App() {
               </div>
               <Avatar3D />
               <div className="avatar-caption"><span className="live-dot"/><span>VERA</span><small>AI COMPANION</small></div>
-              <div className="stage-footer"><span><i/> 3D MODEL LOADER READY</span><span>VERA MODEL ASSET REQUIRED</span></div>
+              <div className="stage-footer"><span><i/> 3D RENDERER INTEGRATED</span><span>AVATAR MODEL PENDING</span></div>
             </div>
             <div className="stage-controls">
               <div className="control-status"><span className={listening ? "pulse active" : "pulse"}/><span>{listening ? "Listening mode preview" : "Ready when you are"}</span></div>
@@ -72,7 +69,7 @@ export default function App() {
             </div>
           </section>
           <aside className="chat-panel">
-            <div className="chat-header"><div><div className="chat-title">Conversation</div><div className="chat-subtitle"><span/> A private space to explore</div></div><button className="icon-button" aria-label="Conversation options"><Settings2 size={18}/></button></div>
+            <div className="chat-header"><div><div className="chat-title">Conversation</div><div className="chat-subtitle"><span/> Conversation preview</div></div><button className="icon-button" aria-label="Conversation options"><Settings2 size={18}/></button></div>
             <div className="chat-messages">
               <div className="date-divider"><span/> TODAY <span/></div>
               {messages.map((message, index) => <div className={message.role === "vera" ? "message-row vera-row" : "message-row user-row"} key={index}>
@@ -81,7 +78,7 @@ export default function App() {
               </div>)}
               <div className="suggestion-block"><div className="suggestion-title"><Sparkles size={14}/> START WITH SOMETHING</div><button onClick={() => setDraft("Help me think through an idea I have.")}>Help me think through an idea <span>↗</span></button><button onClick={() => setDraft("I want to learn something new today.")}>I want to learn something new <span>↗</span></button><button onClick={() => setDraft("Let's have a relaxed conversation.")}>Let's have a relaxed conversation <span>↗</span></button></div>
             </div>
-            <div className="composer-wrap"><form className="composer" onSubmit={e => { e.preventDefault(); sendMessage(); }}><input value={draft} onChange={e => setDraft(e.target.value)} placeholder="Write a message to VERA..." aria-label="Write a message to VERA"/><button type="submit" disabled={!draft.trim()} aria-label="Send message"><Send size={17}/></button></form><div className="composer-foot"><span><ShieldCheck size={13}/> Your conversation stays in this preview</span><span>ENTER TO SEND</span></div></div>
+            <div className="composer-wrap"><form className="composer" onSubmit={e => { e.preventDefault(); sendMessage(); }}><input value={draft} onChange={e => setDraft(e.target.value)} placeholder="Write a message to VERA..." aria-label="Write a message to VERA"/><button type="submit" disabled={!draft.trim()} aria-label="Send message"><Send size={17}/></button></form><div className="composer-foot"><span><ShieldCheck size={13}/> Preview only · not sent to an AI service</span><span>ENTER TO SEND</span></div></div>
           </aside>
         </div>
         <footer className="app-footer"><span>VERA AI <i>•</i> BUILDING A MORE HUMAN DIGITAL EXPERIENCE</span><span>EARLY PREVIEW <i>•</i> V0.2</span></footer>
