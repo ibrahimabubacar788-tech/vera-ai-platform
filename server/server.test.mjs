@@ -42,6 +42,16 @@ test("VERA API smoke tests", async t => {
       assert.match(data.error, /not configured yet/i);
     });
 
+
+    await t.test("chat endpoint rejects non-JSON requests", async () => {
+      const response = await fetch(`${baseUrl}/api/chat`, {
+        method: "POST",
+        headers: { "content-type": "text/plain" },
+        body: "hello"
+      });
+      assert.equal(response.status, 415);
+    });
+
     await t.test("unknown routes return 404", async () => {
       const response = await fetch(`${baseUrl}/not-a-route`);
       assert.equal(response.status, 404);
