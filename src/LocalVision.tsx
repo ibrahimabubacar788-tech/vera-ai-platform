@@ -1,0 +1,63 @@
+import { useRef, useState } from "react";
+import { pipeline } from "@huggingface/transformers";
+import type { ObjectDetectionPipeline } from "@huggingface/transformers";
+
+type Detection = { label: string; score: number; box: { xmin: number; ymin: number; xmax: number; ymax: number } };
+let detectorPromise: Promise<ObjectDetectionPipeline> | null = null;
+
+async function getDetector() {
+  if (!detectorPromise) {
+    detectorPromise = pipeline("object-detection", "Xenova/detr-resnet-50", {
+      device: "webgpu"
+    }) as Promise<ObjectDetectionPipeline>;
+  }
+  return detectorPromise;
+}
+
+export default function LocalVision({ video, enabled }: { video: HTMLVideoElement | null; enabled: boolean }) {
+  const [status, setStatus] = useState("Vision model not loaded");
+  const [results, setResults] = useState<Detection[]>([]);
+  const [busy, setBusy] = useState(false);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  async function analyze() {
+    if (!enabled || !video || !video.videoWidth || busy) return;
+    setBusy(true);
+    setStatus("Loading local vision model. First download may take time…");
+    try {
+      const canvas = canvasRef.current ?? document.createElement("canvas");
+      canvasRef.current = canvas;
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("Could not prepare the camera frame.");
+      ctx.translate(canvas.width, 0);
+      ctx.scale(-1, 1);
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const model = await getDetector();
+      setStatus("Analyzing frame locally…");
+      const output = await model(canvas, { threshold: 0.35 });
+      const detections = (Array.isArray(output) ? output : []) as Detection[];
+      setResults(detections);
+      setStatus(detections.length
+        ? "Local object detection complete. Results are estimates."
+        : "No recognizable objects found in this frame.");
+    } catch (error) {
+      detectorPromise = null;
+      setStatus(error instanceof Error ? error.message : "Local vision could not start. Check WebGPU support and model download access.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <section className="vision-panel">
+    <div className="vision-heading"><strong>LOCAL VISION</strong><span>NO HOSTED AI API</span></div>
+    <button className="camera-toggle" disabled={!enabled || busy} onClick={analyze}>
+      {busy ? "Analyzing…" : "Analyze what the camera sees"}
+    </button>
+    <p className="camera-note" role="status">{status}</p>
+    {results.length > 0 && <ul className="vision-results">{results.map((item, index) =>
+      <li key={index}><span>{item.label}</span><b>{Math.round(item.score * 100)}%</b></li>
+    )}</ul>}
+  </section>;
+}
