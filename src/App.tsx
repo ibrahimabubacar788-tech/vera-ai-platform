@@ -34,9 +34,17 @@ export default function App() {
   const [chatError, setChatError] = useState("");
   const [localStatus, setLocalStatus] = useState("LOCAL AI · NOT LOADED");
   const [localProgress, setLocalProgress] = useState("");
+  const [hardwareInfo, setHardwareInfo] = useState("Checking local AI hardware support…");
   const engineRef = useRef<any>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+
+  useEffect(() => {
+    const browser = navigator as Navigator & { deviceMemory?: number };
+    const gpuAvailable = "gpu" in navigator;
+    const memory = browser.deviceMemory ? ` · approx. ${browser.deviceMemory} GB device memory` : "";
+    setHardwareInfo(`${gpuAvailable ? "WebGPU available" : "WebGPU unavailable"}${memory}`);
+  }, []);
 
   useEffect(() => () => {
     recognitionRef.current?.stop();
@@ -203,7 +211,7 @@ export default function App() {
             <div className="stage-controls">
               <div className="control-status"><span className={listening ? "pulse active" : "pulse"}/><span>{listening ? "Listening mode preview" : "Ready when you are"}</span></div>
               <div className="control-buttons"><button className="round-control" onClick={toggleVoice} aria-label={muted ? "Unmute" : "Mute"}>{muted ? <VolumeX size={18}/> : <Volume2 size={18}/>}</button><button className={listening ? "mic-button listening" : "mic-button"} onClick={toggleListening}><Mic size={19}/><span>{listening ? "Stop listening" : "Speak to text"}</span></button></div>
-              <p className="control-hint">{speechError || localProgress || "Local text model runs on this device after download. Browser speech features may use online services."}</p>
+              <p className="control-hint">{speechError || localProgress || `${hardwareInfo}. Local model download is required; browser speech features may use online services.`}</p>
             </div>
           </section>
           <aside className="chat-panel">
