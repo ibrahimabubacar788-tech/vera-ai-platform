@@ -44,6 +44,8 @@ export default function CameraPreview({ onVisionUpdate }: { onVisionUpdate: (sum
       streamRef.current = null;
       if (videoRef.current) videoRef.current.srcObject = null;
       setActive(false);
+      onVisionUpdate("");
+      setSnapshotStatus("");
       return;
     }
 
@@ -58,6 +60,8 @@ export default function CameraPreview({ onVisionUpdate }: { onVisionUpdate: (sum
         audio: false
       });
       streamRef.current = stream;
+      setSnapshotStatus("");
+      onVisionUpdate("");
       setActive(true);
     } catch (cause) {
       const name = cause instanceof Error ? cause.name : "";
