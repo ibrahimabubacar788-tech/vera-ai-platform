@@ -34,6 +34,7 @@ export default function App() {
   const [chatError, setChatError] = useState("");
   const [localStatus, setLocalStatus] = useState("LOCAL AI · NOT LOADED");
   const [localProgress, setLocalProgress] = useState("");
+  const [visionContext, setVisionContext] = useState("");
   const [hardwareInfo, setHardwareInfo] = useState("Checking local AI hardware support…");
   const engineRef = useRef<any>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
@@ -146,7 +147,7 @@ export default function App() {
         }));
       const stream = await engine.chat.completions.create({
         messages: [
-          { role: "system", content: "You are VERA, an intelligent, warm, confident, conversational woman. Speak in natural contemporary American English by default. Understand informal speech, slang, idioms and profanity without being shocked by it; you may mirror casual language when it fits, but never use hateful slurs or targeted abuse. Be expressive but not theatrical, thoughtful rather than generic, and concise without sounding robotic. Track the conversation context, answer the actual question, explain your reasoning clearly when useful, and admit uncertainty instead of inventing facts. If the user speaks another language, respond in that language when you can; if they ask to switch languages, do so. Do not claim to see camera content unless visual input is actually provided to you. Never claim to perform actions you have not performed." },
+          { role: "system", content: `You are VERA, an intelligent, warm, confident, conversational woman. ${visionContext ? `The latest user-approved local camera analysis detected: ${visionContext}. This is limited object-detection evidence, not a complete scene description. Be transparent about uncertainty and do not claim to see details that were not detected.` : "No camera analysis has been provided. Do not claim to see the user or their surroundings."} Speak in natural contemporary American English by default. Understand informal speech, slang, idioms and profanity without being shocked by it; you may mirror casual language when it fits, but never use hateful slurs or targeted abuse. Be expressive but not theatrical, thoughtful rather than generic, and concise without sounding robotic. Track the conversation context, answer the actual question, explain your reasoning clearly when useful, and admit uncertainty instead of inventing facts. If the user speaks another language, respond in that language when you can; if they ask to switch languages, do so. Do not claim to see camera content unless visual input is actually provided to you. Never claim to perform actions you have not performed." },
           ...history
         ],
         temperature: 0.7,
@@ -204,7 +205,7 @@ export default function App() {
               <div className="stage-glow"/>
               <div className="orb orb-one"/><div className="orb orb-two"/>
               <div className="human-renderer-pending"><div className="human-renderer-icon">V</div><strong>PHOTOREALISTIC VERA</strong><span>REAL-TIME HUMAN RENDERER · IN DEVELOPMENT</span></div>
-              <CameraPreview />
+              <CameraPreview onVisionUpdate={setVisionContext} />
               <div className="avatar-caption"><span className="live-dot"/><span>VERA</span><small>AI COMPANION</small></div>
               <div className="stage-footer"><span><i/> HUMAN RENDERER IN DEVELOPMENT</span><span>LIVE ANIMATION NOT YET CONNECTED</span></div>
             </div>
