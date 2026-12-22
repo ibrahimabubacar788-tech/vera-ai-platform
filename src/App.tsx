@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AudioLines, Mic, Send, Sparkles, Volume2, VolumeX, CircleHelp, Settings2, PanelLeftClose, Plus, ShieldCheck, ChevronDown } from "lucide-react";
 import Avatar3D from "./Avatar3D";
+import { CreateMLCEngine } from "@mlc-ai/web-llm";
 
 
 type SpeechResult = { transcript: string };
@@ -21,7 +22,7 @@ type SpeechWindow = Window & {
 };
 
 type Message = { role: "vera" | "you"; text: string };
-const starterMessages: Message[] = [{ role: "vera", text: "Hi, I’m VERA. This is an early interface preview. My live AI conversation service is not connected yet." }];
+const starterMessages: Message[] = [{ role: "vera", text: "Hi, I’m VERA. This is an early interface preview. Local AI is being prepared. No external AI provider is required." }];
 
 export default function App() {
   const [messages, setMessages] = useState<Message[]>(starterMessages);
@@ -31,6 +32,9 @@ export default function App() {
   const [speechError, setSpeechError] = useState("");
   const [sending, setSending] = useState(false);
   const [chatError, setChatError] = useState("");
+  const [localStatus, setLocalStatus] = useState("LOCAL AI · NOT LOADED");
+  const [localProgress, setLocalProgress] = useState("");
+  const engineRef = useRef<any>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
 
@@ -109,61 +113,56 @@ export default function App() {
     setSending(true);
 
     try {
-      const response = await fetch("/api/chat/stream", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          messages: nextMessages
-            .filter(message => message.role !== "vera" || messages.indexOf(message) !== 0)
-            .map(message => ({
-              role: message.role === "you" ? "user" : "assistant",
-              content: message.text
-            }))
-        })
-      });
-      if (!response.ok) {
-        const data = await response.json().catch(() => ({}));
-        throw new Error(data?.error || "VERA could not respond. Please try again.");
+      if (!("gpu" in navigator)) {
+        throw new Error("This browser does not support WebGPU. VERA's local AI needs a compatible browser and device.");
       }
-      if (!response.body) throw new Error("Streaming is not available in this browser.");
+
+      let engine = engineRef.current;
+      if (!engine) {
+        setLocalStatus("LOADING LOCAL AI MODEL");
+        engine = await CreateMLCEngine("Qwen2.5-0.5B-Instruct-q4f16_1-MLC", {
+          initProgressCallback: (report: { text: string }) => setLocalProgress(report.text)
+        });
+        engineRef.current = engine;
+        setLocalStatus("LOCAL AI READY");
+      }
+
       setMessages(current => [...current, { role: "vera", text: "" }]);
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = "";
+      const history = nextMessages
+        .filter((message, index) => !(index === 0 && message.role === "vera"))
+        .map(message => ({
+          role: message.role === "you" ? "user" as const : "assistant" as const,
+          content: message.text
+        }));
+      const stream = await engine.chat.completions.create({
+        messages: [
+          { role: "system", content: "You are VERA, a warm, thoughtful, honest AI companion. Be useful, natural, clear and concise. Never claim to have performed actions you have not performed." },
+          ...history
+        ],
+        temperature: 0.7,
+        max_tokens: 512,
+        stream: true
+      });
+
       let reply = "";
-      while (true) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-        const events = buffer.split("\n\n");
-        buffer = events.pop() || "";
-        for (const event of events) {
-          for (const line of event.split("\n")) {
-            if (!line.startsWith("data:")) continue;
-            const payload = line.slice(5).trim();
-            if (payload === "[DONE]") continue;
-            try {
-              const parsed = JSON.parse(payload);
-              const token = parsed?.choices?.[0]?.delta?.content;
-              if (typeof token === "string" && token) {
-                reply += token;
-                setMessages(current => {
-                  const next = [...current];
-                  const last = next[next.length - 1];
-                  if (last?.role === "vera") next[next.length - 1] = { role: "vera", text: reply };
-                  return next;
-                });
-              }
-            } catch {
-              // Ignore provider keepalive or non-JSON event lines.
-            }
-          }
+      for await (const chunk of stream) {
+        const token = chunk.choices[0]?.delta?.content;
+        if (typeof token === "string" && token) {
+          reply += token;
+          setMessages(current => {
+            const updated = [...current];
+            const last = updated[updated.length - 1];
+            if (last?.role === "vera") updated[updated.length - 1] = { role: "vera", text: reply };
+            return updated;
+          });
         }
       }
-      if (!reply.trim()) throw new Error("The conversation service returned an empty response.");
+
+      if (!reply.trim()) throw new Error("The local AI model returned an empty response.");
       speakReply(reply.trim());
     } catch (error) {
-      setChatError(error instanceof Error ? error.message : "Unable to reach the VERA conversation service.");
+      setChatError(error instanceof Error ? error.message : "The local AI model could not start.");
+      if (!engineRef.current) setLocalStatus("LOCAL AI UNAVAILABLE");
     } finally {
       setSending(false);
     }
@@ -186,7 +185,7 @@ export default function App() {
         <header className="topbar">
           <div className="mobile-brand"><div className="brand-mark"><span>V</span></div><b>VERA AI</b></div>
           <div className="breadcrumb"><span>Workspace</span><span className="slash">/</span><b>Live conversation</b></div>
-          <div className="top-actions"><span className="connection"><i/> STUDIO PREVIEW</span><button className="icon-button" aria-label="Help"><CircleHelp size={18}/></button><button className="icon-button" aria-label="Settings"><Settings2 size={18}/></button></div>
+          <div className="top-actions"><span className="connection"><i/> {localStatus}</span><button className="icon-button" aria-label="Help"><CircleHelp size={18}/></button><button className="icon-button" aria-label="Settings"><Settings2 size={18}/></button></div>
         </header>
         <div className="workspace">
           <section className="stage-column">
@@ -215,7 +214,7 @@ export default function App() {
             <div className="stage-controls">
               <div className="control-status"><span className={listening ? "pulse active" : "pulse"}/><span>{listening ? "Listening mode preview" : "Ready when you are"}</span></div>
               <div className="control-buttons"><button className="round-control" onClick={toggleVoice} aria-label={muted ? "Unmute" : "Mute"}>{muted ? <VolumeX size={18}/> : <Volume2 size={18}/>}</button><button className={listening ? "mic-button listening" : "mic-button"} onClick={toggleListening}><Mic size={19}/><span>{listening ? "Stop listening" : "Speak to text"}</span></button></div>
-              <p className="control-hint">{speechError || "Speech-to-text and browser voice preview are available. A dedicated natural AI voice is not connected yet."}</p>
+              <p className="control-hint">{speechError || "{localProgress || "Local AI runs on this device after its model downloads. Browser voice playback is available."}"}</p>
             </div>
           </section>
           <aside className="chat-panel">
@@ -230,7 +229,7 @@ export default function App() {
               {chatError && <div className="chat-error" role="alert">{chatError}</div>}
               <div className="suggestion-block"><div className="suggestion-title"><Sparkles size={14}/> START WITH SOMETHING</div><button onClick={() => setDraft("Help me think through an idea I have.")}>Help me think through an idea <span>↗</span></button><button onClick={() => setDraft("I want to learn something new today.")}>I want to learn something new <span>↗</span></button><button onClick={() => setDraft("Let's have a relaxed conversation.")}>Let's have a relaxed conversation <span>↗</span></button></div>
             </div>
-            <div className="composer-wrap"><form className="composer" onSubmit={e => { e.preventDefault(); sendMessage(); }}><input value={draft} onChange={e => setDraft(e.target.value)} placeholder="Write a message to VERA..." aria-label="Write a message to VERA"/><button type="submit" disabled={!draft.trim() || sending} aria-label="Send message"><Send size={17}/></button></form><div className="composer-foot"><span><ShieldCheck size={13}/> AI replies require server configuration</span><span>ENTER TO SEND</span></div></div>
+            <div className="composer-wrap"><form className="composer" onSubmit={e => { e.preventDefault(); sendMessage(); }}><input value={draft} onChange={e => setDraft(e.target.value)} placeholder="Write a message to VERA..." aria-label="Write a message to VERA"/><button type="submit" disabled={!draft.trim() || sending} aria-label="Send message"><Send size={17}/></button></form><div className="composer-foot"><span><ShieldCheck size={13}/> Runs locally in your browser</span><span>ENTER TO SEND</span></div></div>
           </aside>
         </div>
         <footer className="app-footer"><span>VERA AI <i>•</i> BUILDING A MORE HUMAN DIGITAL EXPERIENCE</span><span>EARLY PREVIEW <i>•</i> V0.2</span></footer>
