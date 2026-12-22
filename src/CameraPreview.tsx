@@ -9,6 +9,13 @@ export default function CameraPreview() {
   const [error, setError] = useState("");
   const [snapshotStatus, setSnapshotStatus] = useState("");
 
+  useEffect(() => {
+    if (active && videoRef.current && streamRef.current) {
+      videoRef.current.srcObject = streamRef.current;
+      void videoRef.current.play();
+    }
+  }, [active]);
+
   useEffect(() => () => {
     streamRef.current?.getTracks().forEach(track => track.stop());
   }, []);
@@ -51,10 +58,6 @@ export default function CameraPreview() {
         audio: false
       });
       streamRef.current = stream;
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        await videoRef.current.play();
-      }
       setActive(true);
     } catch (cause) {
       const name = cause instanceof Error ? cause.name : "";
