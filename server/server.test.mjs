@@ -116,3 +116,50 @@ test("VERA forwards validated messages to the configured AI provider", async () 
     await new Promise(resolve => provider.close(resolve));
   }
 });
+
+test("VERA streams provider event chunks without exposing the API key", async () => {
+  const providerPort = 18794;
+  const apiPort = 18795;
+  const providerUrl = `http://127.0.0.1:${providerPort}/v1/chat/completions`;
+  let authorization;
+  const { createServer } = await import("node:http");
+  const provider = createServer(async (request, response) => {
+    authorization = request.headers.authorization;
+    for await (const _chunk of request) { /* consume request */ }
+    response.writeHead(200, { "content-type": "text/event-stream" });
+    response.write('data: {"choices":[{"delta":{"content":"Hello "}}]}\n\n');
+    response.write('data: {"choices":[{"delta":{"content":"there."}}]}\n\n');
+    response.end("data: [DONE]\n\n");
+  });
+  await new Promise(resolve => provider.listen(providerPort, "127.0.0.1", resolve));
+  const api = spawn(process.execPath, ["server/index.mjs"], {
+    env: { ...process.env, API_PORT: String(apiPort), AI_API_URL: providerUrl, AI_API_KEY: "stream-test-secret", AI_MODEL: "stream-test-model" },
+    stdio: "ignore"
+  });
+  try {
+    let ready = false;
+    for (let attempt = 0; attempt < 40; attempt += 1) {
+      try {
+        const response = await fetch(`http://127.0.0.1:${apiPort}/api/health`);
+        if (response.ok) { ready = true; break; }
+      } catch {
+        await new Promise(resolve => setTimeout(resolve, 100));
+      }
+    }
+    assert.equal(ready, true);
+    const response = await fetch(`http://127.0.0.1:${apiPort}/api/chat/stream`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ messages: [{ role: "user", content: "Hi" }] })
+    });
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get("content-type") || "", /text\/event-stream/);
+    const body = await response.text();
+    assert.match(body, /Hello /);
+    assert.match(body, /there\./);
+    assert.equal(authorization, "Bearer stream-test-secret");
+  } finally {
+    api.kill();
+    await new Promise(resolve => provider.close(resolve));
+  }
+});
