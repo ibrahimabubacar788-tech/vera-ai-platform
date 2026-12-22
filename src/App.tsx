@@ -32,8 +32,29 @@ export default function App() {
   const [sending, setSending] = useState(false);
   const [chatError, setChatError] = useState("");
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
 
-  useEffect(() => () => recognitionRef.current?.stop(), []);
+  useEffect(() => () => {
+    recognitionRef.current?.stop();
+    window.speechSynthesis?.cancel();
+  }, []);
+
+  function toggleVoice() {
+    const nextMuted = !muted;
+    setMuted(nextMuted);
+    if (nextMuted) window.speechSynthesis?.cancel();
+  }
+
+  function speakReply(text: string) {
+    if (muted || !("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = navigator.language || "en-US";
+    utterance.rate = 1;
+    utterance.pitch = 1;
+    utteranceRef.current = utterance;
+    window.speechSynthesis.speak(utterance);
+  }
 
   function toggleListening() {
     setSpeechError("");
@@ -140,6 +161,7 @@ export default function App() {
         }
       }
       if (!reply.trim()) throw new Error("The conversation service returned an empty response.");
+      speakReply(reply.trim());
     } catch (error) {
       setChatError(error instanceof Error ? error.message : "Unable to reach the VERA conversation service.");
     } finally {
@@ -192,8 +214,8 @@ export default function App() {
             </div>
             <div className="stage-controls">
               <div className="control-status"><span className={listening ? "pulse active" : "pulse"}/><span>{listening ? "Listening mode preview" : "Ready when you are"}</span></div>
-              <div className="control-buttons"><button className="round-control" onClick={() => setMuted(!muted)} aria-label={muted ? "Unmute" : "Mute"}>{muted ? <VolumeX size={18}/> : <Volume2 size={18}/>}</button><button className={listening ? "mic-button listening" : "mic-button"} onClick={toggleListening}><Mic size={19}/><span>{listening ? "Stop listening" : "Speak to text"}</span></button></div>
-              <p className="control-hint">{speechError || "Speech-to-text uses your browser. VERA’s AI voice conversation is not connected yet."}</p>
+              <div className="control-buttons"><button className="round-control" onClick={toggleVoice} aria-label={muted ? "Unmute" : "Mute"}>{muted ? <VolumeX size={18}/> : <Volume2 size={18}/>}</button><button className={listening ? "mic-button listening" : "mic-button"} onClick={toggleListening}><Mic size={19}/><span>{listening ? "Stop listening" : "Speak to text"}</span></button></div>
+              <p className="control-hint">{speechError || "Speech-to-text and browser voice preview are available. A dedicated natural AI voice is not connected yet."}</p>
             </div>
           </section>
           <aside className="chat-panel">
