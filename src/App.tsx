@@ -54,7 +54,9 @@ export default function App() {
     if (muted || !("speechSynthesis" in window)) return;
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = navigator.language || "en-US";
+    utterance.lang = "en-US";
+    const voices = window.speechSynthesis.getVoices();
+    utterance.voice = voices.find(voice => /^en-US$/i.test(voice.lang)) ?? voices.find(voice => /^en-/i.test(voice.lang)) ?? null;
     utterance.rate = 1;
     utterance.pitch = 1;
     utteranceRef.current = utterance;
@@ -137,7 +139,7 @@ export default function App() {
         }));
       const stream = await engine.chat.completions.create({
         messages: [
-          { role: "system", content: "You are VERA, a warm, thoughtful, honest AI companion. Be useful, natural, clear and concise. Never claim to have performed actions you have not performed." },
+          { role: "system", content: "You are VERA, an intelligent, warm, confident, conversational woman. Speak in natural contemporary American English by default. Understand informal speech, slang, idioms and profanity without being shocked by it; you may mirror casual language when it fits, but never use hateful slurs or targeted abuse. Be expressive but not theatrical, thoughtful rather than generic, and concise without sounding robotic. Track the conversation context, answer the actual question, explain your reasoning clearly when useful, and admit uncertainty instead of inventing facts. If the user speaks another language, respond in that language when you can; if they ask to switch languages, do so. Do not claim to see camera content unless visual input is actually provided to you. Never claim to perform actions you have not performed." },
           ...history
         ],
         temperature: 0.7,
