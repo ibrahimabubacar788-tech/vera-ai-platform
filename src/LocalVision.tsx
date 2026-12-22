@@ -1,9 +1,9 @@
 import { useRef, useState } from "react";
 import { pipeline } from "@huggingface/transformers";
-import type { ObjectDetectionPipeline } from "@huggingface/transformers";
+
 
 type Detection = { label: string; score: number; box: { xmin: number; ymin: number; xmax: number; ymax: number } };
-let detectorPromise: Promise<ObjectDetectionPipeline> | null = null;
+let detectorPromise: Promise<any> | null = null;
 
 async function getDetector() {
   if (!detectorPromise) {
