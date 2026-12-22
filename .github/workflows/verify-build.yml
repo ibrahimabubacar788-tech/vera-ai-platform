@@ -23,5 +23,7 @@ jobs:
         run: npm install
       - name: Check API server syntax
         run: node --check server/index.mjs
+      - name: Run API smoke tests
+        run: npm test
       - name: Build application
         run: npm run build
