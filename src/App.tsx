@@ -19,7 +19,8 @@ type SpeechWindow = Window & {
   SpeechRecognition?: new () => SpeechRecognitionLike;
   webkitSpeechRecognition?: new () => SpeechRecognitionLike;
 };
-\ntype Message = { role: "vera" | "you"; text: string };
+
+type Message = { role: "vera" | "you"; text: string };
 const starterMessages: Message[] = [{ role: "vera", text: "Hi, I’m VERA. This is an early interface preview. My live AI conversation service is not connected yet." }];
 
 export default function App() {
