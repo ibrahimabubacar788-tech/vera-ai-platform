@@ -41,7 +41,6 @@ export default function CameraPreview({ onVisionUpdate }: { onVisionUpdate: (sum
         audio: false
       });
       streamRef.current = stream;
-      setSnapshotStatus("");
       onVisionUpdate("");
       setActive(true);
     } catch (cause) {
