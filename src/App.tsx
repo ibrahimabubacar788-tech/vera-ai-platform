@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { AudioLines, Mic, Send, Sparkles, Volume2, VolumeX, CircleHelp, Settings2, PanelLeftClose, Plus, ShieldCheck, ChevronDown } from "lucide-react";
-import Avatar3D from "./Avatar3D";
 import CameraPreview from "./CameraPreview";
 import { CreateMLCEngine } from "@mlc-ai/web-llm";
 
@@ -210,15 +209,15 @@ export default function App() {
                   <div className="necklace"><i/></div><div className="top"/>
                 </div>
               </div>
-              <Avatar3D />
+              <div className="human-renderer-pending"><div className="human-renderer-icon">V</div><strong>PHOTOREALISTIC VERA</strong><span>REAL-TIME HUMAN RENDERER · IN DEVELOPMENT</span></div>
               <CameraPreview />
               <div className="avatar-caption"><span className="live-dot"/><span>VERA</span><small>AI COMPANION</small></div>
-              <div className="stage-footer"><span><i/> 3D RENDERER INTEGRATED</span><span>AVATAR MODEL PENDING</span></div>
+              <div className="stage-footer"><span><i/> HUMAN RENDERER IN DEVELOPMENT</span><span>LIVE ANIMATION NOT YET CONNECTED</span></div>
             </div>
             <div className="stage-controls">
               <div className="control-status"><span className={listening ? "pulse active" : "pulse"}/><span>{listening ? "Listening mode preview" : "Ready when you are"}</span></div>
               <div className="control-buttons"><button className="round-control" onClick={toggleVoice} aria-label={muted ? "Unmute" : "Mute"}>{muted ? <VolumeX size={18}/> : <Volume2 size={18}/>}</button><button className={listening ? "mic-button listening" : "mic-button"} onClick={toggleListening}><Mic size={19}/><span>{listening ? "Stop listening" : "Speak to text"}</span></button></div>
-              <p className="control-hint">{speechError || localProgress || "Local AI runs on this device after its model downloads. Browser voice playback is available."}</p>
+              <p className="control-hint">{speechError || localProgress || "Local text model runs on this device after download. Browser speech features may use online services."}</p>
             </div>
           </section>
           <aside className="chat-panel">
