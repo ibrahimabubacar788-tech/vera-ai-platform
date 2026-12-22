@@ -55,6 +55,15 @@ export default function CameraPreview({ onVisionUpdate }: { onVisionUpdate: (sum
         return;
       }
       streamRef.current = stream;
+      const videoTrack = stream.getVideoTracks()[0];
+      videoTrack?.addEventListener("ended", () => {
+        if (requestId !== requestIdRef.current || streamRef.current !== stream) return;
+        streamRef.current = null;
+        if (videoRef.current) videoRef.current.srcObject = null;
+        setActive(false);
+        onVisionUpdate("");
+        setError("The camera stream ended. Enable the camera again to continue.");
+      }, { once: true });
       onVisionUpdate("");
       setActive(true);
     } catch (cause) {
