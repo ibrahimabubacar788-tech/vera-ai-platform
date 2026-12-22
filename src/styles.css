@@ -74,3 +74,18 @@ h1{font:600 clamp(24px,3vw,36px) Manrope;letter-spacing:-1.5px;margin:9px 0 6px;
 @media(max-width:1050px){.sidebar{width:205px}.workspace{padding:25px 22px;gap:17px;grid-template-columns:minmax(320px,1fr) minmax(290px,.9fr)}.topbar{padding:0 22px}.stage-footer span+span{display:none}}
 @media(max-width:760px){.sidebar{display:none}.topbar{height:58px;padding:0 16px}.mobile-brand{display:flex;align-items:center;gap:8px;font:700 12px Manrope}.mobile-brand .brand-mark{width:27px;height:27px;border-radius:8px}.mobile-brand .brand-mark span{font-size:16px}.breadcrumb{display:none}.top-actions{gap:7px}.connection{font-size:7px;padding:6px 8px}.workspace{display:flex;flex-direction:column;padding:22px 14px 14px;gap:20px}.stage-heading{margin-bottom:14px}h1{font-size:27px}.avatar-stage{height:390px;min-height:350px}.chat-panel{min-height:470px;max-height:none}.app-footer{padding:10px 15px 15px;font-size:7px}.stage-menu{display:none}}
 @media(max-width:390px){.avatar-stage{height:350px;min-height:350px}.avatar-head{transform:translateY(50px) scale(.9)}.stage-controls{align-items:flex-start}.control-hint{text-align:left}.app-footer span:last-child{display:none}}
+/* Photorealistic human renderer is intentionally not replaced by a cartoon placeholder. */
+.avatar-placeholder{display:none}
+.avatar-stage{background:radial-gradient(ellipse at 50% 42%,#251638 0%,#130d20 48%,#0b0814 100%)}
+.camera-preview{position:absolute;z-index:9;right:16px;top:16px;width:156px;display:flex;flex-direction:column;gap:7px}
+.camera-preview-screen{height:104px;position:relative;overflow:hidden;border:1px solid #b88be055;border-radius:9px;background:#090710;box-shadow:0 8px 25px #0008}
+.camera-preview-screen video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1);display:block}
+.camera-idle{height:100%;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:5px;color:#a88bc1}
+.camera-idle span{font-size:8px;letter-spacing:1.2px}.camera-idle small{font-size:7px;color:#81748c}
+.camera-state{position:absolute;left:6px;bottom:6px;padding:4px 6px;border-radius:5px;background:#090710d9;color:#a99bb5;font-size:6px;letter-spacing:.5px}
+.camera-state i{display:inline-block;width:5px;height:5px;border-radius:50%;background:#85758f;margin-right:4px}
+.camera-state.active i{background:#65d49a;box-shadow:0 0 7px #65d49a}
+.camera-toggle{height:30px;border:1px solid #bd83f55c;border-radius:7px;background:#8b42c92b;color:#eadbff;display:flex;align-items:center;justify-content:center;gap:6px;font-size:8px}
+.camera-note,.camera-error{margin:0;color:#92839d;font-size:7px;line-height:1.4;display:flex;gap:4px;align-items:flex-start}
+.camera-error{color:#ffb3c1}
+@media(max-width:760px){.camera-preview{right:10px;top:10px;width:132px}.camera-preview-screen{height:88px}.camera-note{display:none}}
