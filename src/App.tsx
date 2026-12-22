@@ -1,8 +1,25 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AudioLines, Mic, Send, Sparkles, Volume2, VolumeX, CircleHelp, Settings2, PanelLeftClose, Plus, ShieldCheck, ChevronDown } from "lucide-react";
 import Avatar3D from "./Avatar3D";
 
-type Message = { role: "vera" | "you"; text: string };
+
+type SpeechResult = { transcript: string };
+type SpeechEvent = { resultIndex: number; results: ArrayLike<ArrayLike<SpeechResult>> };
+type SpeechRecognitionLike = {
+  continuous: boolean;
+  interimResults: boolean;
+  lang: string;
+  onresult: ((event: SpeechEvent) => void) | null;
+  onerror: ((event: { error: string }) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+};
+type SpeechWindow = Window & {
+  SpeechRecognition?: new () => SpeechRecognitionLike;
+  webkitSpeechRecognition?: new () => SpeechRecognitionLike;
+};
+\ntype Message = { role: "vera" | "you"; text: string };
 const starterMessages: Message[] = [{ role: "vera", text: "Hi, I’m VERA. This is an early interface preview. My live AI conversation service is not connected yet." }];
 
 export default function App() {
@@ -10,6 +27,53 @@ export default function App() {
   const [draft, setDraft] = useState("");
   const [listening, setListening] = useState(false);
   const [muted, setMuted] = useState(false);
+  const [speechError, setSpeechError] = useState("");
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+
+  useEffect(() => () => recognitionRef.current?.stop(), []);
+
+  function toggleListening() {
+    setSpeechError("");
+    if (listening) {
+      recognitionRef.current?.stop();
+      setListening(false);
+      return;
+    }
+
+    const speechApi = window as SpeechWindow;
+    const Recognition = speechApi.SpeechRecognition ?? speechApi.webkitSpeechRecognition;
+    if (!Recognition) {
+      setSpeechError("Speech recognition is not supported in this browser. Try a recent version of Chrome.");
+      return;
+    }
+
+    try {
+      const recognition = new Recognition();
+      recognition.continuous = true;
+      recognition.interimResults = true;
+      recognition.lang = navigator.language || "en-US";
+      recognition.onresult = event => {
+        let transcript = "";
+        for (let index = event.resultIndex; index < event.results.length; index += 1) {
+          transcript += event.results[index][0].transcript;
+        }
+        if (transcript.trim()) setDraft(current => current ? `${current} ${transcript.trim()}` : transcript.trim());
+      };
+      recognition.onerror = event => {
+        setSpeechError(event.error === "not-allowed"
+          ? "Microphone permission was blocked. Allow microphone access in your browser."
+          : `Speech recognition stopped: ${event.error}.`);
+        setListening(false);
+      };
+      recognition.onend = () => setListening(false);
+      recognitionRef.current = recognition;
+      recognition.start();
+      setListening(true);
+    } catch {
+      setSpeechError("The microphone could not start. Check browser permissions and try again.");
+      setListening(false);
+    }
+  }
 
   function sendMessage() {
     const text = draft.trim();
@@ -64,8 +128,8 @@ export default function App() {
             </div>
             <div className="stage-controls">
               <div className="control-status"><span className={listening ? "pulse active" : "pulse"}/><span>{listening ? "Listening mode preview" : "Ready when you are"}</span></div>
-              <div className="control-buttons"><button className="round-control" onClick={() => setMuted(!muted)} aria-label={muted ? "Unmute" : "Mute"}>{muted ? <VolumeX size={18}/> : <Volume2 size={18}/>}</button><button className={listening ? "mic-button listening" : "mic-button"} onClick={() => setListening(!listening)}><Mic size={19}/><span>{listening ? "Stop listening" : "Start talking"}</span></button></div>
-              <p className="control-hint">Voice input will be enabled when the speech engine is connected.</p>
+              <div className="control-buttons"><button className="round-control" onClick={() => setMuted(!muted)} aria-label={muted ? "Unmute" : "Mute"}>{muted ? <VolumeX size={18}/> : <Volume2 size={18}/>}</button><button className={listening ? "mic-button listening" : "mic-button"} onClick={toggleListening}><Mic size={19}/><span>{listening ? "Stop listening" : "Speak to text"}</span></button></div>
+              <p className="control-hint">{speechError || "Speech-to-text uses your browser. VERA’s AI voice conversation is not connected yet."}</p>
             </div>
           </section>
           <aside className="chat-panel">
