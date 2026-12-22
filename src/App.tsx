@@ -195,20 +195,6 @@ export default function App() {
             <div className="avatar-stage">
               <div className="stage-glow"/>
               <div className="orb orb-one"/><div className="orb orb-two"/>
-              <div className="avatar-placeholder">
-                <div className="avatar-halo"/>
-                <div className="avatar-head">
-                  <div className="hair hair-back"/>
-                  <div className="neck"/><div className="shoulders"/>
-                  <div className="face"><div className="hair hair-top"/><div className="part"/>
-                    <div className="brow brow-left"/><div className="brow brow-right"/>
-                    <div className="eye eye-left"><i/></div><div className="eye eye-right"><i/></div>
-                    <div className="nose"/><div className="smile"/>
-                    <div className="earring left"/><div className="earring right"/>
-                  </div>
-                  <div className="necklace"><i/></div><div className="top"/>
-                </div>
-              </div>
               <div className="human-renderer-pending"><div className="human-renderer-icon">V</div><strong>PHOTOREALISTIC VERA</strong><span>REAL-TIME HUMAN RENDERER · IN DEVELOPMENT</span></div>
               <CameraPreview />
               <div className="avatar-caption"><span className="live-dot"/><span>VERA</span><small>AI COMPANION</small></div>
